@@ -22,7 +22,12 @@ apps:
     extensions: [gnome]
     environment:
       FG_HOME: $SNAP_USER_COMMON/.fgfs
+      FG_ROOT: $SNAP/fgdata
       OSG_LIBRARY_PATH: $SNAP/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/osgPlugins-3.6.5
+      # Qt looks for plugins and QML modules under /usr unless told otherwise.
+      QT_PLUGIN_PATH: $SNAP/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/qt6/plugins
+      QML_IMPORT_PATH: $SNAP/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/qt6/qml
+      QML2_IMPORT_PATH: $SNAP/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/qt6/qml
     plugs:
       - audio-playback
       - home
@@ -67,7 +72,7 @@ parts:
       - -DENABLE_VIDEO_RECORD=OFF
 
   flightgear:
-    after: [simgear]
+    after: [fgdata, simgear]
     plugin: cmake
     source: https://gitlab.com/flightgear/flightgear/-/archive/2024.1.5/flightgear-2024.1.5.tar.bz2
     override-pull: |
@@ -133,6 +138,18 @@ parts:
       - libxrender1
       - libb2-1
       - zlib1g
+      # The gnome extension sets QT_QPA_PLATFORM=wayland-egl.
+      - qt6-wayland
+      # The launcher icons are SVG.
+      - libqt6svg6
+      # QML modules used by the launcher.
+      - qml6-module-qtqml
+      - qml6-module-qtqml-workerscript
+      - qml6-module-qtquick
+      - qml6-module-qtquick-controls
+      - qml6-module-qtquick-layouts
+      - qml6-module-qtquick-templates
+      - qml6-module-qtquick-window
     cmake-parameters:
       - -DCMAKE_BUILD_TYPE=RelWithDebInfo
       - -DCMAKE_INSTALL_PREFIX=/usr
@@ -145,6 +162,8 @@ parts:
       - -DENABLE_SENTRY=OFF
       - -DENABLE_HID_INPUT=OFF
       - -DSYSTEM_SQLITE=ON
+      # Lets the build compile the launcher's built-in English translation.
+      - -DFG_DATA_DIR=$CRAFT_STAGE/fgdata
     override-prime: |
       craftctl default
       sed -i 's|^Exec=.*|Exec=flightgear|g' "$CRAFT_PRIME/usr/share/applications/org.flightgear.FlightGear.desktop"
