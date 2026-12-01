@@ -120,4 +120,4 @@ Problems with FlightGear itself go to the
 
 ## License
 
-The build files in this repository are licensed under the [MIT License](LICENSE). FlightGear itself is licensed under the [GNU General Public License v2.0 or later](https://gitlab.com/flightgear/flightgear/-/blob/next/COPYING).
+The build files in this repository are licensed under the [MIT License](LICENSE). FlightGear itself is licensed under the [GNU General Public License v2.0 or later](https://gitlab.com/flightgear/flightgear/-/blob/master/COPYING).
