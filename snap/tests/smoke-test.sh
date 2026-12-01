@@ -22,6 +22,7 @@ set -uo pipefail
 
 report="$(realpath -m "${1:-smoke-report.md}")"
 name=flightgear
+snap list $name >/dev/null 2>&1 || { echo "the $name snap is not installed" >&2; exit 1; }
 rev="$(readlink /snap/$name/current)"
 user_data="$HOME/snap/$name/$rev"
 user_common="$HOME/snap/$name/common"
@@ -128,7 +129,7 @@ t_launcher() {
   local log="$work/launcher.log" bad
   start_fg "$log" --launcher
   sleep 30
-  kill -0 "$fg_pid" 2>/dev/null || { tail -n 30 "$log"; echo "launcher exited"; return 1; }
+  kill -0 "$fg_pid" 2>/dev/null || { grep -vE '25 kHz|nav\.dat|^\s*$' "$log" | tail -n 30; echo "launcher exited"; return 1; }
   stop_fg
   bad="$(grep -iE 'is not installed|failed to (load|get) image|platform plugin|QQmlApplicationEngine failed' "$log")"
   [[ -z "$bad" ]] || { echo "$bad"; return 1; }
@@ -141,7 +142,11 @@ t_flight() {
     && wait_log "$log" 'Finished initializing' 120 \
     && sleep 20 && kill -0 "$fg_pid" 2>/dev/null || ok=1
   stop_fg
-  grep -E 'TerraSync dir|Scenery loaded|Finished initializing' "$log" | tail -n 10
+  if [[ $ok == 0 ]]; then
+    grep -E 'TerraSync dir|Scenery loaded|Finished initializing' "$log" | tail -n 10
+  else
+    grep -vE '25 kHz|nav\.dat|^\s*$' "$log" | tail -n 30
+  fi
   files="$(find "$user_common/.fgfs/TerraSync" -type f 2>/dev/null | grep -vc smoke-marker)"
   echo "TerraSync files downloaded: $files"
   [[ $ok == 0 && $files -gt 0 ]]
