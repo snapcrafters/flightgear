@@ -80,6 +80,9 @@ parts:
       # GCC 13 rejects the mixed `abs(double)`/`std::max(..., 15.0)` call here.
       sed -i 's/std::max(abs(latitude_deg), 15.0)/std::max(fabs(latitude_deg), 15.0)/' \
         "$CRAFT_PART_SRC/src/Environment/climate.cxx"
+      # The launcher segfaults when Qt has no network-information backend
+      # (no NetworkManager): QNetworkInformation::instance() is null.
+      patch -p1 -d "$CRAFT_PART_SRC" < "$CRAFT_PROJECT_DIR/snap/local/patches/qnetworkinformation-null.patch"
     build-environment:
       # `fgrcc` is executed during the build and needs the staged SimGear libs.
       - LD_LIBRARY_PATH: $CRAFT_STAGE/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
@@ -184,6 +187,8 @@ parts:
     source: snap/local
     organize:
       launch-flightgear: bin/launch-flightgear
+    stage:
+      - bin/launch-flightgear
 
   cleanup:
     after: [fgdata, simgear, flightgear, launcher]
