@@ -1,6 +1,23 @@
 #!/bin/sh
 set -eu
 
-export FG_HOME="${FG_HOME:-$SNAP_USER_DATA/.fgfs}"
+# Keep FG_HOME (settings, TerraSync scenery, launcher aircraft downloads) in
+# SNAP_USER_COMMON. SNAP_USER_DATA is per revision, so snapd copies it on every
+# refresh and keeps old copies, which gets expensive once scenery is downloaded.
+COMMON_HOME="$SNAP_USER_COMMON/.fgfs"
+LEGACY_HOME="$SNAP_USER_DATA/.fgfs"
+
+if [ ! -e "$COMMON_HOME" ] && [ -d "$LEGACY_HOME" ] && [ ! -L "$LEGACY_HOME" ]; then
+    mv "$LEGACY_HOME" "$COMMON_HOME"
+fi
+
+export FG_HOME="${FG_HOME:-$COMMON_HOME}"
+mkdir -p "$FG_HOME"
+
+if [ -d "$SNAP_USER_COMMON/fgdata" ]; then
+    echo "Note: $SNAP_USER_COMMON/fgdata is a manually downloaded data set from" \
+        "an older snap. FlightGear data now ships inside the snap, so that folder" \
+        "is no longer used and can be deleted." >&2
+fi
 
 exec "$SNAP/usr/bin/fgfs" --fg-root="$SNAP/fgdata" "$@"

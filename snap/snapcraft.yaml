@@ -21,7 +21,7 @@ apps:
     desktop: usr/share/applications/org.flightgear.FlightGear.desktop
     extensions: [gnome]
     environment:
-      FG_HOME: $SNAP_USER_DATA/.fgfs
+      FG_HOME: $SNAP_USER_COMMON/.fgfs
       OSG_LIBRARY_PATH: $SNAP/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/osgPlugins-3.6.5
     plugs:
       - audio-playback
