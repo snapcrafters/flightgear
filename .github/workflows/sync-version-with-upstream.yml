@@ -1,0 +1,46 @@
+name: Update
+
+on:
+  # Runs at 10:00 UTC every day
+  schedule:
+    - cron:  '0 10 * * *'
+  # Allows you to run this workflow manually from the Actions tab
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sync:
+    name: 🔄 Sync version with upstream
+    environment: "Candidate Branch"
+    runs-on: ubuntu-latest
+    steps:
+      - name: 🔄 Sync version with upstream
+        uses: snapcrafters/ci/sync-version@main
+        with:
+          token: ${{ secrets.SNAPCRAFTERS_BOT_COMMIT }}
+          update-script: |
+            # A release needs a plain X.Y.Z tag in both FlightGear and SimGear
+            # (no -rc) and its data tarball on the mirror.
+            tags() {
+              curl -sfL "https://gitlab.com/api/v4/projects/flightgear%2F$1/repository/tags?per_page=100" \
+                | jq -r '.[].name' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$'
+            }
+            current="$(yq -r '.version' snap/snapcraft.yaml)"
+            latest=""
+            for v in $(comm -12 <(tags flightgear | sort) <(tags simgear | sort) | sort -rV); do
+              series="${v%.*}"
+              if curl -sfIL -o /dev/null "https://mirrors.ibiblio.org/flightgear/ftp/release-${series}/FlightGear-${v}-data.txz"; then
+                latest="$v"
+                break
+              fi
+            done
+            if [[ -z "$latest" ]] || [[ "$(printf '%s\n%s\n' "$current" "$latest" | sort -V | tail -n1)" == "$current" ]]; then
+              echo "Nothing newer than $current"
+              exit 0
+            fi
+            # Version, source tarballs and the data mirror folder (release-X.Y).
+            sed -i -e "s/${current//./\\.}/${latest}/g" \
+              -e "s/release-${current%.*}\//release-${latest%.*}\//g" snap/snapcraft.yaml

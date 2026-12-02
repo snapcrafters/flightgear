@@ -1,6 +1,8 @@
 name: flightgear
 title: FlightGear
 base: core24
+platforms:
+  amd64:
 version: "2024.1.5"
 summary: Open source flight simulator
 description: |
