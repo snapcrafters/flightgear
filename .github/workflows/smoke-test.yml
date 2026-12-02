@@ -19,9 +19,12 @@ on:
     types: [ completed ]
   workflow_dispatch:
 
+# Only PR runs are cancelled by a newer push. For workflow_run github.ref is
+# always the default branch, so a cancel could stop a promotion halfway; a
+# later candidate run waits for the earlier one instead.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -67,7 +70,14 @@ jobs:
           read -r version rev <<<"$(snap list "$snap_name" | awk -v n="$snap_name" '$1 == n {print $2, $3}')"
           stable_rev="$(snap info "$snap_name" | awk '$1 == "latest/stable:" {gsub(/[()]/, "", $4); print $4}')"
           echo "Candidate: $version (revision $rev), stable revision: ${stable_rev:-none}"
+          # The test only runs here, on amd64. With other architectures in
+          # snapcraft.yaml (platforms on core24+, architectures before), it
+          # still tests amd64 but promotes nothing: the other revisions were
+          # never tested, so /promote stays the route for all of them.
+          arches="$(yq -r '((.platforms // {}) | keys) + [(.architectures // [])[] | (.build-for // .build-on // .)] | flatten | unique | join(" ")' snap/snapcraft.yaml)"
+          echo "Architectures: ${arches:-amd64 (default)}"
           {
+            echo "amd64-only=$([[ -z "$arches" || "$arches" == amd64 ]] && echo true || echo false)"
             echo "snap-name=$snap_name"
             echo "version=$version"
             echo "revision=$rev"
@@ -82,7 +92,7 @@ jobs:
           snap/tests/smoke-test.sh smoke-report.md
 
       - name: ⬆️ Release to latest/stable
-        if: steps.install.outputs.already-stable == 'false'
+        if: steps.install.outputs.already-stable == 'false' && steps.install.outputs.amd64-only == 'true'
         env:
           SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAP_STORE_STABLE }}
         run: |
@@ -97,11 +107,16 @@ jobs:
           revision: ${{ steps.install.outputs.revision }}
           passed: ${{ steps.smoke.conclusion == 'success' }}
           already_stable: ${{ steps.install.outputs.already-stable }}
+          amd64_only: ${{ steps.install.outputs.amd64-only }}
           run_url: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           issues="$(gh issue list --repo "$GITHUB_REPOSITORY" --label testing --state open \
             --json number,body --jq ".[] | select(.body | contains(\"($version)\")) | .number")"
-          if [[ "$passed" == true && "$already_stable" == true ]]; then
+          close=$passed
+          if [[ "$passed" == true && "$amd64_only" != true ]]; then
+            note="Smoke test passed on amd64 (revision $revision). Other architectures are not tested here, so nothing was promoted: use /promote once they are checked."
+            close=false
+          elif [[ "$passed" == true && "$already_stable" == true ]]; then
             note="Smoke test passed. Revision $revision was already on latest/stable."
           elif [[ "$passed" == true ]]; then
             note="Smoke test passed: revision $revision is released to latest/stable."
@@ -111,6 +126,6 @@ jobs:
           body="$(printf '%s\n\n%s\n' "$note" "$(cat smoke-report.md 2>/dev/null)")"
           for n in $issues; do
             gh issue comment "$n" --repo "$GITHUB_REPOSITORY" --body "$body"
-            [[ "$passed" == true ]] && gh issue close "$n" --repo "$GITHUB_REPOSITORY"
+            [[ "$close" == true ]] && gh issue close "$n" --repo "$GITHUB_REPOSITORY"
           done
           true
