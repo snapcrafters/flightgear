@@ -1,0 +1,12 @@
+--- a/src/Main/screensaver_control.cxx
++++ b/src/Main/screensaver_control.cxx
+@@ -48,6 +48,9 @@
+     
+     // REVIEW: Memory Leak - 2,056 bytes in 1 blocks are still reachable
+     dbus_connection=dbus_bus_get(DBUS_BUS_SESSION,NULL);
++    if (!dbus_connection) {
++        return; // no session bus (e.g. ssh -X, CI): nothing to inhibit
++    }
+     dbus_connection_set_exit_on_disconnect(dbus_connection,FALSE);//Don't close us if we lose the DBus connection
+     
+     //Two possible interfaces; we send on both, as that is easier than trying to determine which will work

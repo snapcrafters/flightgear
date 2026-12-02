@@ -1,0 +1,25 @@
+--- a/src/GUI/LauncherController.cxx
++++ b/src/GUI/LauncherController.cxx
+@@ -1037,7 +1037,9 @@
+ bool LauncherController::isNetworkAvailable() const
+ {
+ #if (QT_VERSION >= QT_VERSION_CHECK(6, 1, 0))
+-    return QNetworkInformation::instance()->reachability() == QNetworkInformation::Reachability::Online;
++    // No backend (e.g. no NetworkManager): assume online, like Qt < 6.1.
++    const auto info = QNetworkInformation::instance();
++    return !info || info->reachability() == QNetworkInformation::Reachability::Online;
+ #else
+     return true;
+ #endif
+--- a/src/GUI/UpdateChecker.cxx
++++ b/src/GUI/UpdateChecker.cxx
+@@ -98,7 +98,8 @@
+ 
+ // if we're offline when the launcher starts, skip the check
+ #if (QT_VERSION >= QT_VERSION_CHECK(6, 1, 0))
+-    if (QNetworkInformation::instance()->reachability() != QNetworkInformation::Reachability::Online) {
++    if (QNetworkInformation::instance() &&
++        QNetworkInformation::instance()->reachability() != QNetworkInformation::Reachability::Online) {
+         qInfo() << "Launcher update check: not online, deferring";
+         return;
+     }
