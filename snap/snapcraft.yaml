@@ -3,7 +3,7 @@ title: FlightGear
 base: core24
 platforms:
   amd64:
-version: "2024.1.5"
+version: "2024.1.7"
 summary: Open source flight simulator
 description: |
   FlightGear is a free, open source flight simulator with a wide range of
@@ -42,14 +42,14 @@ apps:
 parts:
   fgdata:
     plugin: dump
-    source: https://mirrors.ibiblio.org/flightgear/ftp/release-2024.1/FlightGear-2024.1.5-data.txz
+    source: https://mirrors.ibiblio.org/flightgear/ftp/release-2024.1/FlightGear-2024.1.7-data.txz
     source-type: tar
     organize:
       "*": fgdata/
 
   simgear:
     plugin: cmake
-    source: https://gitlab.com/flightgear/simgear/-/archive/2024.1.5/simgear-2024.1.5.tar.bz2
+    source: https://gitlab.com/flightgear/simgear/-/archive/2024.1.7/simgear-2024.1.7.tar.bz2
     build-packages:
       - cmake
       - ninja-build
@@ -76,7 +76,7 @@ parts:
   flightgear:
     after: [fgdata, simgear]
     plugin: cmake
-    source: https://gitlab.com/flightgear/flightgear/-/archive/2024.1.5/flightgear-2024.1.5.tar.bz2
+    source: https://gitlab.com/flightgear/flightgear/-/archive/2024.1.7/flightgear-2024.1.7.tar.bz2
     override-pull: |
       craftctl default
       # GCC 13 rejects the mixed `abs(double)`/`std::max(..., 15.0)` call here.
