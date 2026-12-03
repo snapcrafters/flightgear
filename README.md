@@ -117,6 +117,7 @@ Problems with FlightGear itself go to the
 ## Maintainers
 
 - [@kz6fittycent](https://github.com/kz6fittycent)
+- [@lengau](https://github.com/lengau)
 
 ## License
 
