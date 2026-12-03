@@ -15,9 +15,9 @@
 # report.md as a Markdown table, with the log of each failed check. Exits 1 if
 # any check failed.
 #
-# Needs Xvfb, unless SMOKE_USE_DISPLAY=1, which uses the current desktop
-# session instead. Deletes FlightGear's user data (~/snap/flightgear) first,
-# so don't run it where that matters.
+# Uses Xvfb (installed with apt if missing), unless SMOKE_USE_DISPLAY=1,
+# which uses the current desktop session instead. Deletes FlightGear's user
+# data (~/snap/flightgear) first, so don't run it where that matters.
 set -uo pipefail
 
 report="$(realpath -m "${1:-smoke-report.md}")"
@@ -92,6 +92,9 @@ stop_fg() {
 
 rm -rf "$HOME/snap/$name"
 if [[ "${SMOKE_USE_DISPLAY:-0}" != 1 ]]; then
+  if ! command -v Xvfb >/dev/null; then
+    sudo apt-get update -qq && sudo apt-get install -y -qq xvfb xauth >/dev/null
+  fi
   Xvfb :99 -screen 0 1280x800x24 -nolisten tcp &
   xvfb_pid=$!
   export DISPLAY=:99

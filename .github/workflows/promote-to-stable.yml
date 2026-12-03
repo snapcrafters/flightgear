@@ -16,7 +16,6 @@ jobs:
     if: |
       ( !github.event.issue.pull_request )
       && contains(github.event.comment.body, '/promote ')
-      && contains(github.event.comment.body, 'latest/stable ')
       && contains(github.event.*.labels.*.name, 'testing')
     steps:
       - name: ⬆️ Promote to stable
