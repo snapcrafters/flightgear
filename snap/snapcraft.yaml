@@ -83,8 +83,8 @@ parts:
       sed -i 's/std::max(abs(latitude_deg), 15.0)/std::max(fabs(latitude_deg), 15.0)/' \
         "$CRAFT_PART_SRC/src/Environment/climate.cxx"
       # Crash fixes not yet upstream (see each patch):
-      # - qnetworkinformation-null: launcher segfault without NetworkManager
       # - screensaver-no-session-bus: abort when there is no D-Bus session bus
+      # (qnetworkinformation-null is upstream since 2024.1.8; patch dropped)
       for p in "$CRAFT_PROJECT_DIR"/snap/local/patches/*.patch; do
         patch -p1 -d "$CRAFT_PART_SRC" < "$p"
       done
